@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SDGs不塑永續 -淨灘</title>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:"Microsoft JhengHei", sans-serif;
+    }
+
+    body{
+        overflow:hidden;
+        background:#87CEEB;
+    }
+
+    /* 海灘背景 */
+    .game-area{
+        position:relative;
+        width:100vw;
+        height:100vh;
+        overflow:hidden;
+        background:
+            linear-gradient(to bottom,
+            #87CEEB 0%,
+            #87CEEB 45%,
+            #3bb3e6 46%,
+            #5fd1ff 55%,
+            #f4d28d 56%,
+            #e8c27a 100%);
+    }
+
+    /* 標題 */
+    .title{
+        position:absolute;
+        top:20px;
+        left:20px;
+        z-index:1000;
+        font-size:40px;
+        font-weight:900;
+        color:#0b3d2e;
+        text-shadow:2px 2px 5px rgba(255,255,255,0.8);
+    }
+
+    /* 分數區 */
+    .score-board{
+        position:absolute;
+        top:20px;
+        right:20px;
+        z-index:1000;
+        background:rgba(255,255,255,0.85);
+        padding:15px 20px;
+        border-radius:15px;
+        box-shadow:0 4px 10px rgba(0,0,0,0.2);
+        text-align:right;
+        font-size:20px;
+        font-weight:bold;
+    }
+
+    .trash{
+        position:absolute;
+        cursor:pointer;
+        user-select:none;
+        transition:transform 0.15s;
+    }
+
+    .trash:hover{
+        transform:scale(1.15);
+    }
+
+    /* 任務完成 */
+    .success{
+        position:absolute;
+        top:50%;
+        left:50%;
+        transform:translate(-50%,-50%);
+        background:rgba(0,0,0,0.8);
+        color:white;
+        padding:40px 60px;
+        border-radius:20px;
+        text-align:center;
+        z-index:2000;
+        display:none;
+        box-shadow:0 0 20px rgba(255,255,255,0.4);
+    }
+
+    .success h1{
+        font-size:48px;
+        margin-bottom:20px;
+        color:#00ff99;
+    }
+
+    .success button{
+        padding:12px 30px;
+        font-size:22px;
+        border:none;
+        border-radius:12px;
+        background:#00b894;
+        color:white;
+        cursor:pointer;
+        font-weight:bold;
+    }
+
+    .success button:hover{
+        background:#009e7d;
+    }
+
+    /* AI回饋 */
+    .feedback{
+        position:absolute;
+        bottom:20px;
+        left:20px;
+        z-index:1000;
+        background:rgba(255,255,255,0.85);
+        padding:12px 18px;
+        border-radius:12px;
+        max-width:420px;
+        font-size:18px;
+        box-shadow:0 3px 8px rgba(0,0,0,0.2);
+    }
+
+    /* 海浪動畫 */
+    .wave{
+        position:absolute;
+        width:200%;
+        height:120px;
+        top:47%;
+        left:0;
+        background:rgba(255,255,255,0.35);
+        border-radius:40%;
+        animation:waveMove 10s linear infinite;
+    }
+
+    @keyframes waveMove{
+        from{ transform:translateX(0); }
+        to{ transform:translateX(-50%); }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="game-area" id="gameArea">
+
+    <div class="wave"></div>
+
+    <div class="title">
+        SDGs不塑永續 -淨灘
+    </div>
+
+    <div class="score-board">
+        分數：<span id="score">0</span><br>
+        已清理：<span id="cleaned">0</span> / 50
+    </div>
+
+    <div class="feedback" id="feedback">
+        AI回饋：一起守護海洋環境吧！
+    </div>
+
+    <div class="success" id="successBox">
+        <h1>任務成功！</h1>
+        <p style="font-size:24px;margin-bottom:25px;">
+            你成功完成淨灘任務！
+        </p>
+        <button onclick="nextLevel()">前往下一關</button>
+    </div>
+
+</div>
+
+<script>
+const gameArea = document.getElementById("gameArea");
+const scoreText = document.getElementById("score");
+const cleanedText = document.getElementById("cleaned");
+const feedback = document.getElementById("feedback");
+const successBox = document.getElementById("successBox");
+
+let score = 0;
+let cleaned = 0;
+
+const trashTypes = [
+    { icon:"🧴", points:15, size:42, name:"保特瓶" },
+    { icon:"📄", points:8, size:32, name:"紙類" },
+    { icon:"🥡", points:18, size:45, name:"餐盒" },
+    { icon:"🛍️", points:12, size:38, name:"塑膠袋" },
+    { icon:"⬜", points:20, size:48, name:"保麗龍" },
+    { icon:"🥤", points:16, size:40, name:"飲料杯" },
+    { icon:"🧃", points:14, size:36, name:"漂流垃圾" }
+];
+
+const aiMessages = [
+    "太棒了！海灘變乾淨了！",
+    "每撿起一個垃圾，海洋就更健康！",
+    "你是海洋守護者！",
+    "減塑愛地球，感謝你的努力！",
+    "海龜感謝你清除垃圾！",
+    "SDGs永續行動持續中！",
+    "環保小英雄就是你！"
+];
+
+/* 建立50個垃圾 */
+for(let i=0;i<50;i++){
+
+    const trash = document.createElement("div");
+    const type = trashTypes[Math.floor(Math.random()*trashTypes.length)];
+
+    trash.className = "trash";
+    trash.innerHTML = type.icon;
+
+    // 隨機位置（下半部）
+    const x = Math.random() * (window.innerWidth - 60);
+    const y = (window.innerHeight * 0.58) +
+              Math.random() * (window.innerHeight * 0.35);
+
+    // 隨機旋轉
+    const rotate = Math.random() * 360;
+
+    trash.style.left = x + "px";
+    trash.style.top = y + "px";
+    trash.style.fontSize = type.size + "px";
+    trash.style.transform = `rotate(${rotate}deg)`;
+
+    trash.dataset.points = type.points;
+    trash.dataset.name = type.name;
+
+    trash.addEventListener("click", function(){
+
+        // 防止重複點擊
+        if(this.classList.contains("done")) return;
+
+        this.classList.add("done");
+
+        const pts = Number(this.dataset.points);
+
+        score += pts;
+        cleaned++;
+
+        scoreText.textContent = score;
+        cleanedText.textContent = cleaned;
+
+        // AI回饋
+        const msg = aiMessages[Math.floor(Math.random()*aiMessages.length)];
+        feedback.innerHTML =
+            `AI回饋：你清除了「${this.dataset.name}」，
+             獲得 ${pts} 分！<br>${msg}`;
+
+        // 消失動畫
+        this.style.transition = "all 0.4s";
+        this.style.opacity = "0";
+        this.style.transform += " scale(0)";
+
+        setTimeout(()=>{
+            this.remove();
+        },400);
+
+        // 全部完成
+        if(cleaned >= 50){
+            setTimeout(()=>{
+                successBox.style.display = "block";
+            },500);
+        }
+
+    });
+
+    gameArea.appendChild(trash);
+}
+
+/* 下一關 */
+function nextLevel(){
+    location.reload();
+}
+</script>
+
+</body>
+</html>
